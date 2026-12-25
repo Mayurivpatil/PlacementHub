@@ -1,6 +1,6 @@
 const UploadResumeTab = ({ profile, resumeFile, handleResumeUpload, handleFileChange }) => {
   return (
-    <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 space-y-6">
+    <div className="bg-white p-6 rounded-xl shadow-panel border border-gray-100 space-y-6">
       <h2 className="text-xl font-bold text-gray-800 border-b pb-3">Resume Document Portal</h2>
       {profile?.resume_url ? (
         <div className="bg-indigo-50 border border-indigo-100 p-4 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -15,7 +15,7 @@ const UploadResumeTab = ({ profile, resumeFile, handleResumeUpload, handleFileCh
           ⚠️ You haven't uploaded a professional resume yet.
         </p>
       )}
-      <form onSubmit={handleResumeUpload} className="border-2 border-dashed border-gray-200 rounded-xl p-8 text-center bg-gray-50 max-w-xl mx-auto space-y-4">
+      <form onSubmit={handleResumeUpload} className="border-2 border-dashed border-gray-200 rounded-xl p-8 text-center bg-gray-50 max-w-xl mx-auto space-y-4 shadow-panel">
         <div className="text-4xl">📤</div>
         <label htmlFor="resume-file-input" className="block text-gray-700 font-semibold mb-1 cursor-pointer hover:text-indigo-600 transition">
           Click to select your file

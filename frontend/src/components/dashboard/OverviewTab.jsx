@@ -5,38 +5,38 @@ const OverviewTab = ({ metrics, branchAnalytics }) => {
     <div className="space-y-6">
       {/* Visual Highlight Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/60 shadow-sm flex justify-between items-center">
+        <div className="group flex items-center justify-between rounded-3xl border border-white/90 border-t-4 border-t-blue-500 bg-white/90 p-5 shadow-panel transition duration-200 hover:-translate-y-0.5">
           <div>
             <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Total Students</span>
             <h4 className="text-2xl font-black text-slate-900 mt-1">{metrics.totalStudents}</h4>
           </div>
-          <div className="text-2xl p-2 bg-blue-50 rounded-xl">🎓</div>
+          <div className="rounded-2xl bg-blue-50 p-3 text-2xl shadow-sm transition group-hover:scale-105">🎓</div>
         </div>
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/60 shadow-sm flex justify-between items-center">
+        <div className="group flex items-center justify-between rounded-3xl border border-white/90 border-t-4 border-t-indigo-500 bg-white/90 p-5 shadow-panel transition duration-200 hover:-translate-y-0.5">
           <div>
             <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Firms Registered</span>
             <h4 className="text-2xl font-black text-slate-900 mt-1">{metrics.totalCompanies}</h4>
           </div>
-          <div className="text-2xl p-2 bg-indigo-50 rounded-xl">🏢</div>
+          <div className="rounded-2xl bg-indigo-50 p-3 text-2xl shadow-sm transition group-hover:scale-105">🏢</div>
         </div>
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/60 shadow-sm flex justify-between items-center">
+        <div className="group flex items-center justify-between rounded-3xl border border-white/90 border-t-4 border-t-purple-500 bg-white/90 p-5 shadow-panel transition duration-200 hover:-translate-y-0.5">
           <div>
             <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Active Job Drives</span>
             <h4 className="text-2xl font-black text-slate-900 mt-1">{metrics.activeDrives}</h4>
           </div>
-          <div className="text-2xl p-2 bg-purple-50 rounded-xl">💼</div>
+          <div className="rounded-2xl bg-purple-50 p-3 text-2xl shadow-sm transition group-hover:scale-105">💼</div>
         </div>
-        <div className="bg-white p-5 rounded-2xl border border-slate-200/60 shadow-sm flex justify-between items-center">
+        <div className="group flex items-center justify-between rounded-3xl border border-white/90 border-t-4 border-t-emerald-500 bg-white/90 p-5 shadow-panel transition duration-200 hover:-translate-y-0.5">
           <div>
             <span className="text-xs font-bold uppercase tracking-wider text-slate-400">Placed Candidates</span>
             <h4 className="text-2xl font-black mt-1 text-slate-900">{metrics.selectedStudents}</h4>
           </div>
-          <div className="text-2xl p-2 bg-emerald-50 rounded-xl">✅</div>
+          <div className="rounded-2xl bg-emerald-50 p-3 text-2xl shadow-sm transition group-hover:scale-105">✅</div>
         </div>
       </div>
 
       {/* Branch Matrix Telemetry */}
-      <div className="bg-white rounded-2xl border border-slate-200/60 shadow-sm p-6 space-y-4">
+      <div className="space-y-4 rounded-3xl border border-white/90 bg-white/90 p-5 shadow-panel sm:p-6">
         <div>
           <h3 className="text-lg font-black text-slate-900">Branch-Wise Placement Summary</h3>
           <p className="text-slate-400 text-xs font-medium">Live breakdown comparing gross registration size against selected job applicants.</p>

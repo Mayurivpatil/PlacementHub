@@ -17,7 +17,7 @@ const ScheduleModal = ({ schedulingApplicant, interviewForm, setInterviewForm, m
 
   return (
     <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-      <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100 animate-in fade-in zoom-in duration-200">
+      <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-panel border border-slate-100 animate-in fade-in zoom-in duration-200">
         <h3 className="text-lg font-bold text-slate-800 mb-1">Schedule Interview Slot</h3>
         <p className="text-xs text-slate-500 mb-4">
           Setting up interview round for{" "}

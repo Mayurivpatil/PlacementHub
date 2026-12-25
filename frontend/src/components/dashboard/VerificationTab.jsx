@@ -1,7 +1,7 @@
 const VerificationTab = ({ pendingCompanies, onOpenDetails, onApprove }) => {
   if (pendingCompanies.length === 0) {
     return (
-      <div className="text-center py-16 bg-white border border-slate-200/60 rounded-2xl shadow-sm max-w-xl mx-auto p-6 space-y-3">
+      <div className="text-center py-16 bg-white border border-slate-200/60 rounded-2xl shadow-panel max-w-xl mx-auto p-6 space-y-3">
         <div className="text-4xl">🎉</div>
         <h3 className="text-lg font-bold text-slate-900">All clear!</h3>
         <p className="text-sm text-slate-400 max-w-xs mx-auto font-medium">
@@ -12,7 +12,7 @@ const VerificationTab = ({ pendingCompanies, onOpenDetails, onApprove }) => {
   }
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200/60 shadow-sm overflow-hidden">
+    <div className="bg-white rounded-2xl border border-slate-200/60 shadow-panel overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full text-left border-collapse">
           <thead>

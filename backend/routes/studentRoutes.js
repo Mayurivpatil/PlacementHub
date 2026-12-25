@@ -29,7 +29,16 @@ router.route('/skills')
 // This is not implemented yet, but in future, we can add a route for certifications
 router.post('/certifications', addCertification);
 
-router.post('/upload-resume', upload.single('resume'), uploadResume);
+const handleResumeUpload = (req, res, next) => {
+    upload.single('resume')(req, res, (error) => {
+        if (error) {
+            return res.status(400).json({ message: error.message });
+        }
+        next();
+    });
+};
+
+router.post('/upload-resume', handleResumeUpload, uploadResume);
 
 
 // Student accessible analytical metrics

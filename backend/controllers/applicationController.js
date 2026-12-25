@@ -1,5 +1,15 @@
 const db = require('../config/db');
 
+const toDateKey = (value) => {
+    if (value instanceof Date) {
+        const year = value.getFullYear();
+        const month = String(value.getMonth() + 1).padStart(2, '0');
+        const day = String(value.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    }
+    return String(value).slice(0, 10);
+};
+
 // @desc     Apply for a placement drive
 // @route    POST /api/applications/apply/:driveId
 // @access   Private (Student only)
@@ -24,13 +34,7 @@ exports.applyToDrive = async (req, res) => {
         const { eligibility_cgpa, last_date } = driveData[0];
 
         // 3. Validation: Enforce clean deadline expirations (Auto-rejects starting the next day)
-        const today = new Date();
-        today.setHours(0, 0, 0, 0); // Strip time variables to isolate current calendar date
-
-        const deadline = new Date(last_date);
-        deadline.setHours(0, 0, 0, 0); // Strip time variables to isolate target deadline date
-
-        if (today > deadline) {
+        if (toDateKey(new Date()) > toDateKey(last_date)) {
             return res.status(400).json({ 
                 message: 'The application window for this job drive closed yesterday. You can no longer submit applications.' 
             });
@@ -148,19 +152,46 @@ exports.getDriveApplicants = async (req, res) => {
 // @access   Private (Company only)
 exports.updateApplicationStatus = async (req, res) => {
     try {
-        const id = req.params.id || req.body.id;
+        const id = req.params.id;
         const status = req.body.status;
 
         if (!id || !status) {
             return res.status(400).json({ message: 'Missing required status parameters.' });
         }
 
-        let dbStatus = status;
-        if (status === 'Shortlisted') dbStatus = 'Shortlisted';
-        if (status === 'Selected' || status === 'Placed') dbStatus = 'Selected';
-        if (status === 'Rejected') dbStatus = 'Rejected';
+        const statusMap = {
+            Shortlisted: 'Shortlisted',
+            Selected: 'Selected',
+            Placed: 'Selected',
+            Rejected: 'Rejected'
+        };
+        const dbStatus = statusMap[status];
+        if (!dbStatus) {
+            return res.status(400).json({ message: 'Invalid application status.' });
+        }
 
-        await db.query('UPDATE applications SET status = ? WHERE id = ?', [dbStatus, id]);
+        const [result] = await db.query(
+            `UPDATE applications a
+             JOIN placement_drives pd ON pd.id = a.drive_id
+             JOIN companies c ON c.id = pd.company_id
+             SET a.status = ?
+             WHERE a.id = ? AND c.user_id = ?`,
+            [dbStatus, id, req.user.id]
+        );
+
+        if (result.affectedRows === 0) {
+            const [matchingApplication] = await db.query(
+                `SELECT a.id
+                 FROM applications a
+                 JOIN placement_drives pd ON pd.id = a.drive_id
+                 JOIN companies c ON c.id = pd.company_id
+                 WHERE a.id = ? AND c.user_id = ?`,
+                [id, req.user.id]
+            );
+            if (matchingApplication.length === 0) {
+                return res.status(404).json({ message: 'Application not found for this company.' });
+            }
+        }
 
         res.status(200).json({ success: true, message: 'Candidate status updated successfully.' });
     } catch (error) {

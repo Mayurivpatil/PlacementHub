@@ -16,10 +16,18 @@ exports.register = async (req, res) => {
         return res.status(400).json({ message: 'Invalid role assignment.' });
     }
 
+    let connection;
+    let transactionStarted = false;
     try {
+        connection = await db.getConnection();
+        await connection.beginTransaction();
+        transactionStarted = true;
+
         // Check if user already exists
-        const [existingUser] = await db.query('SELECT * FROM users WHERE email = ?', [email]);
+        const [existingUser] = await connection.query('SELECT id FROM users WHERE email = ?', [email]);
         if (existingUser.length > 0) {
+            await connection.rollback();
+            transactionStarted = false;
             return res.status(400).json({ message: 'Email is already registered.' });
         }
 
@@ -28,7 +36,7 @@ exports.register = async (req, res) => {
         const hashedPassword = await bcrypt.hash(password, salt);
 
         // Insert user into 'users' table
-        const [userResult] = await db.query(
+        const [userResult] = await connection.query(
             'INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)',
             [name, email, hashedPassword, role]
         );
@@ -37,16 +45,30 @@ exports.register = async (req, res) => {
 
         // Automatically initialize sub-profiles based on role
         if (role === 'Student') {
-            await db.query('INSERT INTO students (user_id) VALUES (?)', [userId]);
+            await connection.query('INSERT INTO students (user_id) VALUES (?)', [userId]);
         } else if (role === 'Company') {
             // Companies initialization (is_verified defaults to false)
-            await db.query('INSERT INTO companies (user_id, company_name) VALUES (?, ?)', [userId, name]);
+            await connection.query('INSERT INTO companies (user_id, company_name) VALUES (?, ?)', [userId, name]);
         }
 
+        await connection.commit();
+        transactionStarted = false;
         res.status(201).json({ message: 'User registered successfully!' });
     } catch (error) {
+        if (transactionStarted && connection) {
+            try {
+                await connection.rollback();
+            } catch (rollbackError) {
+                console.error('Failed to roll back registration transaction:', rollbackError);
+            }
+        }
+        if (error.code === 'ER_DUP_ENTRY') {
+            return res.status(400).json({ message: 'Email is already registered.' });
+        }
         console.error(error);
         res.status(500).json({ message: 'Server error during registration.' });
+    } finally {
+        if (connection) connection.release();
     }
 };
 

@@ -1,6 +1,5 @@
 const AcademicProfileTab = ({
   // Props allow a parent component to send information to a child component.
-  profile,
   skills,
   academicForm,
   setAcademicForm,
@@ -11,7 +10,7 @@ const AcademicProfileTab = ({
   setNewSkill,
 }) => {
   return (
-    <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 space-y-6">
+    <div className="bg-white p-6 rounded-xl shadow-panel border border-gray-100 space-y-6">
       <h2 className="text-xl font-bold text-gray-800 border-b pb-3">
         Academic & Contact Information
       </h2>

@@ -127,7 +127,7 @@ Open the Vite URL shown in the terminal, normally `http://localhost:5173`.
 
 ## 🔌 API Configuration
 
-The frontend calls the API at `http://localhost:5000/api`. The backend allows local frontend origins on ports `5173` and `3000`.
+The frontend calls the API at `http://localhost:5000/api`. The backend allows frontend origins on local `localhost` and `127.0.0.1` addresses, including Vite's fallback ports.
 
 ## 🔐 User Roles
 

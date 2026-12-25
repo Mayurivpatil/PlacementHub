@@ -15,12 +15,12 @@ exports.getAdminStats = async (req, res) => {
         ] = await Promise.all([
             db.query('SELECT COUNT(*) AS total FROM students'),
             db.query('SELECT COUNT(*) AS total FROM companies where is_verified = TRUE'),
-            db.query('SELECT COUNT(*) AS total FROM placement_drives'),
-            db.query("SELECT COUNT(*) AS total FROM applications WHERE status = 'Selected'"),  // Counts students whose status is 'Selected'.
+            db.query('SELECT COUNT(*) AS total FROM placement_drives WHERE last_date >= CURDATE()'),
+            db.query("SELECT COUNT(DISTINCT student_id) AS total FROM applications WHERE status = 'Selected'"),
             db.query(`
                 SELECT s.branch, 
                        COUNT(DISTINCT s.id) AS total_students,
-                       SUM(CASE WHEN a.status = 'Selected' THEN 1 ELSE 0 END) AS placed_students
+                       COUNT(DISTINCT CASE WHEN a.status = 'Selected' THEN s.id END) AS placed_students
                 FROM students s
                 LEFT JOIN applications a ON s.id = a.student_id
                 GROUP BY s.branch
@@ -62,8 +62,9 @@ exports.getReportData = async (req, res) => {
                 ORDER BY s.branch, s.cgpa DESC`;
         } else if (type === 'company-wise') {
             query = `
-                SELECT c.company_name, c.website, COUNT(pd.id) AS total_drives,
-                       SUM(CASE WHEN a.status = 'Selected' THEN 1 ELSE 0 END) AS total_hires
+                SELECT c.company_name, c.website,
+                       COUNT(DISTINCT pd.id) AS total_drives,
+                       COUNT(DISTINCT CASE WHEN a.status = 'Selected' THEN a.id END) AS total_hires
                 FROM companies c
                 LEFT JOIN placement_drives pd ON c.id = pd.company_id
                 LEFT JOIN applications a ON pd.id = a.drive_id

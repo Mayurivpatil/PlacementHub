@@ -1,6 +1,6 @@
-const ProfileTab = ({ profileForm, setProfileForm, onSubmit }) => {
+const ProfileTab = ({ profileForm, setProfileForm, contactEmail, onSubmit }) => {
   return (
-    <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+    <div className="bg-white p-6 rounded-xl shadow-panel border border-gray-100">
       <h2 className="text-xl font-bold text-gray-800 border-b pb-3 mb-4">
         Company Summary
       </h2>
@@ -33,31 +33,15 @@ const ProfileTab = ({ profileForm, setProfileForm, onSubmit }) => {
             />
           </div>
           <div>
-            <label htmlFor="location" className="block text-gray-600 text-sm font-medium mb-1">
-              Headquarters Location
-            </label>
-            <input
-              id="location"
-              type="text"
-              value={profileForm.location}
-              onChange={(e) => setProfileForm({ ...profileForm, location: e.target.value })}
-              className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-sm"
-              placeholder="e.g. Bangalore, KA"
-              required
-            />
-          </div>
-          <div>
             <label htmlFor="contact_email" className="block text-gray-600 text-sm font-medium mb-1">
-              Recruitment Contact Email Address
+              Account Email
             </label>
             <input
               id="contact_email"
               type="email"
-              value={profileForm.contact_email}
-              onChange={(e) => setProfileForm({ ...profileForm, contact_email: e.target.value })}
-              className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-sm"
-              placeholder="hr@company.com"
-              required
+              value={contactEmail}
+              className="w-full px-4 py-2 border rounded-lg bg-gray-50 outline-none text-sm text-gray-500 cursor-not-allowed"
+              disabled
             />
           </div>
         </div>

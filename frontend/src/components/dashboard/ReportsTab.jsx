@@ -1,7 +1,7 @@
 // Generate and view different placement reports.
 const ReportsTab = ({ reportType, reportData, onReportTypeChange }) => {
   return (
-    <div className="bg-white rounded-2xl border border-slate-200/60 shadow-sm p-6 space-y-4">
+    <div className="bg-white rounded-2xl border border-slate-200/60 shadow-panel p-6 space-y-4">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 border-b border-slate-100 pb-4">
         <div>
           <h3 className="text-lg font-black text-slate-900">Targeted Reports</h3>

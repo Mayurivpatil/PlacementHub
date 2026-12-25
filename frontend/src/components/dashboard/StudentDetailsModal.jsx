@@ -3,7 +3,7 @@ const StudentDetailsModal = ({ student, onClose }) => {
 
   return (
     <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex justify-end z-50 transition-opacity">
-      <div className="bg-white w-full max-w-lg h-full shadow-2xl flex flex-col p-6 overflow-y-auto">
+      <div className="bg-white w-full max-w-lg h-full shadow-panel flex flex-col p-6 overflow-y-auto">
         
         {/* Header Block */}
         <div className="flex justify-between items-center border-b pb-4 mb-6">
@@ -26,7 +26,7 @@ const StudentDetailsModal = ({ student, onClose }) => {
           
           {/* Section 1: Academic Overview */}
           <div className="space-y-3">
-            <h4 className="text-xs font-bold text-black-400 uppercase tracking-wider">🎓 Academic Performance</h4>
+            <h4 className="text-xs font-bold text-thistle-700 uppercase tracking-wider">🎓 Academic Performance</h4>
             <div className="grid grid-cols-2 gap-3">
               <div className="bg-gray-50 p-3 rounded-xl border border-gray-100">
                 <span className="text-xs text-gray-400 block font-medium">Cumulative CGPA</span>
@@ -43,7 +43,7 @@ const StudentDetailsModal = ({ student, onClose }) => {
 
           {/* Section 2: Technical Skills */}
           <div className="space-y-2">
-            <h4 className="text-xs font-bold text-black-400 uppercase tracking-wider">⚙️ Technical Skills</h4>
+            <h4 className="text-xs font-bold text-thistle-700 uppercase tracking-wider">⚙️ Technical Skills</h4>
             <div className="bg-indigo-50/40 border border-indigo-100 p-4 rounded-xl">
               {student.skills ? (
                 <div className="flex flex-wrap gap-1.5">
@@ -66,7 +66,7 @@ const StudentDetailsModal = ({ student, onClose }) => {
 
           {/* Section 3: Contact Channels */}
           <div className="space-y-2">
-            <h4 className="text-xs font-bold text-black-400 uppercase tracking-wider">📞 Contact Information</h4>
+            <h4 className="text-xs font-bold text-thistle-700 uppercase tracking-wider">📞 Contact Information</h4>
             <div className="bg-gray-50 rounded-xl border border-gray-100 p-4 space-y-3 text-sm text-gray-700">
               <div className="flex justify-between items-center border-b border-gray-200/60 pb-2">
                 <span className="text-gray-400 font-medium">Email Address</span>

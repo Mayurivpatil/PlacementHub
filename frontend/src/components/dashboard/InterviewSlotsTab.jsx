@@ -1,46 +1,17 @@
-import { useMemo } from 'react';
+import { formatDate } from "../../utils/date";
 
 const InterviewSlotsTab = ({ interviewSlots }) => {
-  
-  // ⚡ Filter out older schedules: group by company + job role, and keep the absolute latest entry
-  // useMemo -  Calculate the latest interview slots and remember the result.
-  const latestInterviewSlots = useMemo(() => {
-    if (!interviewSlots || interviewSlots.length === 0) return [];
-
-    // The purpose is to keep one interview record per company + job role.
-    const uniqueSlotsMap = {};
-
-    interviewSlots.forEach((slot) => {
-      const uniqueKey = `${slot.company_name}-${slot.job_role}`;
-      const existingSlot = uniqueSlotsMap[uniqueKey];
-
-      if (!existingSlot) {
-        uniqueSlotsMap[uniqueKey] = slot;
-      } else {
-        // Compare by primary key ID or date timestamp to guarantee the newest row wins
-        const currentId = Number(slot.interview_id || slot.id);
-        const existingId = Number(existingSlot.interview_id || existingSlot.id);
-
-        if (currentId > existingId) {
-          uniqueSlotsMap[uniqueKey] = slot;
-        }
-      }
-    });
-
-    return Object.values(uniqueSlotsMap);
-  }, [interviewSlots]);   // Recalculate the memoized value when interviewSlots changes.
-
   return (
-    <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 space-y-4">
+    <div className="bg-white p-6 rounded-xl shadow-panel border border-gray-100 space-y-4">
       <h2 className="text-xl font-bold text-gray-800 border-b pb-3">Your Upcoming Interview Schedules</h2>
       
-      {latestInterviewSlots.length === 0 ? (
+      {interviewSlots.length === 0 ? (
         <div className="text-center py-8 border border-dashed rounded-xl bg-gray-50 text-sm text-gray-400">
           No interview calls scheduled at this time.
         </div>
       ) : (
         <div className="space-y-4">
-          {latestInterviewSlots.map((slot) => {
+          {interviewSlots.map((slot) => {
             const currentMode = slot.interview_mode || "";
             const isOffline = currentMode.toLowerCase().includes('offline') || 
                               currentMode.toLowerCase().includes('person');
@@ -48,7 +19,7 @@ const InterviewSlotsTab = ({ interviewSlots }) => {
             return (
               <div 
                 key={slot.interview_id || slot.id} 
-                className="flex flex-col sm:flex-row justify-between items-start sm:items-center p-5 border border-gray-100 rounded-xl bg-gradient-to-r from-gray-50/50 to-white hover:border-indigo-100 transition-all shadow-sm"
+                className="flex flex-col sm:flex-row justify-between items-start sm:items-center p-5 border border-gray-100 rounded-xl bg-gradient-to-r from-gray-50/50 to-white hover:border-indigo-100 transition-all shadow-panel"
               >
                 <div className="space-y-1.5 w-full sm:w-auto">
                   <span className="text-xs font-bold text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-md border border-indigo-100">
@@ -57,7 +28,7 @@ const InterviewSlotsTab = ({ interviewSlots }) => {
                   <h4 className="text-base font-bold text-gray-800 pt-1">{slot.job_role} Interview Schedule</h4>
                   
                   <div className="flex flex-wrap gap-4 text-xs font-medium text-gray-500 pt-1 items-center">
-                    <span>📅 Date: {slot.interview_date ? new Date(slot.interview_date).toLocaleDateString("en-IN") : "N/A"}</span>
+                    <span>📅 Date: {formatDate(slot.interview_date)}</span>
                     <span>⏰ Time: {slot.interview_time}</span>
                     <span>📍 Mode: <strong className="text-gray-700">{currentMode || "Online"}</strong></span>
                   </div>

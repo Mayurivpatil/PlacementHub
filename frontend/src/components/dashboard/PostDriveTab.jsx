@@ -1,7 +1,7 @@
 
 const PostDriveTab = ({ driveForm, setDriveForm, onSubmit }) => {
   return (
-    <div className="bg-white p-6 rounded-xl shadow-sm border border-gray-100">
+    <div className="bg-white p-6 rounded-xl shadow-panel border border-gray-100">
       <h2 className="text-xl font-bold text-gray-800 border-b pb-3 mb-4">
         Publish Hiring Application Form
       </h2>
@@ -45,6 +45,24 @@ const PostDriveTab = ({ driveForm, setDriveForm, onSubmit }) => {
               required
             />
           </div>
+          <div>
+            <label
+              htmlFor="location"
+              className="block text-gray-600 text-sm font-medium mb-1"
+            >
+              Job Location
+            </label>
+            <input
+              id="location"
+              type="text"
+              value={driveForm.location || ""}
+              onChange={(e) =>
+                setDriveForm({ ...driveForm, location: e.target.value })
+              }
+              className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-sm"
+              placeholder="e.g. Pune or Remote"
+            />
+          </div>
         </div>
         <div>
           <label
@@ -86,6 +104,27 @@ const PostDriveTab = ({ driveForm, setDriveForm, onSubmit }) => {
               setDriveForm({
                 ...driveForm,
                 last_date: e.target.value,
+              })
+            }
+            className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-sm"
+            required
+          />
+        </div>
+        <div>
+          <label
+            htmlFor="drive_date"
+            className="block text-gray-600 text-sm font-medium mb-1"
+          >
+            Placement Drive Date
+          </label>
+          <input
+            id="drive_date"
+            type="date"
+            value={driveForm.drive_date || ""}
+            onChange={(e) =>
+              setDriveForm({
+                ...driveForm,
+                drive_date: e.target.value,
               })
             }
             className="w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none text-sm"

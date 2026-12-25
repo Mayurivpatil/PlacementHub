@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { formatDate, getDateKey, getTodayKey } from '../../utils/date';
 
 const ExploreJobsTab = ({ availableDrives, myApplications, profile, loading, handleApply }) => {
   // This stores which company's details are expanded.
@@ -21,16 +22,15 @@ const ExploreJobsTab = ({ availableDrives, myApplications, profile, loading, han
 // With useMemo - React remembers the previous result. (It recalculates only if the data changes)
   const processedDrives = useMemo(() => {
     const studentCgpa = parseFloat(profile?.cgpa || 0);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);  // This removes time.
+    const today = getTodayKey();
 
     return [...availableDrives]
       // 1. Filter based on Search & Control options
       .filter((drive) => {
         // Search filter matching job role or company name
-        const matchesSearch = 
-          drive.job_role.toLowerCase().includes(searchQuery.toLowerCase()) ||
-          drive.company_name.toLowerCase().includes(searchQuery.toLowerCase());
+        const matchesSearch =
+          (drive.job_role || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+          (drive.company_name || '').toLowerCase().includes(searchQuery.toLowerCase());
 
         // Eligibility computation
         const requiredCgpa = parseFloat(drive.eligibility_cgpa || drive.eligibility_criteria || 0);
@@ -38,9 +38,8 @@ const ExploreJobsTab = ({ availableDrives, myApplications, profile, loading, han
         const matchesEligibility = eligibilityFilter === 'all' || (eligibilityFilter === 'eligible' && isEligible);
 
         // Deadline Check
-        const deadlineDate = new Date(drive.last_date);
-        deadlineDate.setHours(0, 0, 0, 0);
-        const isExpired = today > deadlineDate;
+        const deadlineDate = getDateKey(drive.last_date);
+        const isExpired = Boolean(deadlineDate && today > deadlineDate);
         
         // Check if student has progressed past standard application phase
         const userApp = myApplications[drive.id];
@@ -60,7 +59,7 @@ const ExploreJobsTab = ({ availableDrives, myApplications, profile, loading, han
         return matchesSearch && matchesEligibility && matchesStatus;
       })
       // 2. Keep the descending (DSC) order. Latest deadline first.
-      .sort((a, b) => new Date(b.last_date) - new Date(a.last_date));
+      .sort((a, b) => getDateKey(b.last_date).localeCompare(getDateKey(a.last_date)));
 
       // If any one changes react recalculates otherwise it returns the previous result.
   }, [availableDrives, searchQuery, eligibilityFilter, statusFilter, profile, myApplications]); 
@@ -79,7 +78,7 @@ const ExploreJobsTab = ({ availableDrives, myApplications, profile, loading, han
       </div>
 
       {/* 🛠️ Dynamic Search & Filter Control Bar Panel */}
-      <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
+      <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-panel grid grid-cols-1 md:grid-cols-3 gap-4 items-center">
         {/* Real-time Text Search */}
         <div className="relative">
           <input
@@ -129,7 +128,7 @@ const ExploreJobsTab = ({ availableDrives, myApplications, profile, loading, han
 
       {/* Main Listing Grid */}
       {processedDrives.length === 0 ? (
-        <div className="bg-white p-12 text-center rounded-xl border border-gray-100 text-gray-400 space-y-2">
+        <div className="bg-white p-12 text-center rounded-xl border border-gray-100 text-gray-400 space-y-2 shadow-panel">
           <div className="text-2xl">🔍</div>
           <p className="text-sm font-medium text-gray-500">No active vacancies match your current layout filters.</p>
           <button 
@@ -150,19 +149,15 @@ const ExploreJobsTab = ({ availableDrives, myApplications, profile, loading, han
             const requiredCgpa = parseFloat(drive.eligibility_cgpa || drive.eligibility_criteria || 0);
             const isEligible = studentCgpa >= requiredCgpa;
 
-            const today = new Date();
-            today.setHours(0, 0, 0, 0);
-
-            const deadlineDate = new Date(drive.last_date);
-            deadlineDate.setHours(0, 0, 0, 0);
-
-            const isExpired = today > deadlineDate;
+            const isExpired = Boolean(
+              drive.last_date && getTodayKey() > getDateKey(drive.last_date),
+            );
             const isCompanyOpen = !!visibleCompanyInfo[drive.id];
 
             return (
               <div
                 key={drive.id}
-                className={`bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex flex-col gap-4 transition ${
+                className={`bg-white p-6 rounded-xl shadow-panel border border-gray-100 flex flex-col gap-4 transition ${
                   (!isEligible || isExpired) && !hasApplied ? "opacity-75 bg-gray-50/50" : ""
                 }`}
               >
@@ -185,9 +180,18 @@ const ExploreJobsTab = ({ availableDrives, myApplications, profile, loading, han
                         </span>
                       </button>
                     </div>
-                    <p className="text-sm text-indigo-600 font-semibold">
-                      Package: {drive.package} LPA
-                    </p>
+                    <div className="mt-3 flex flex-wrap items-center gap-2">
+                      <span className="rounded-xl bg-linear-to-r from-deep-space-blue-700 to-dark-teal-600 px-3.5 py-2 text-sm font-bold text-white shadow-panel">
+                        <span className="mr-1.5 text-[10px] font-semibold uppercase tracking-wider text-white/75">
+                          Package
+                        </span>
+                        {drive.package} LPA
+                      </span>
+                      <span className="inline-flex items-center gap-2 rounded-full border border-dark-teal-100 bg-dark-teal-50 px-3 py-2 text-sm font-medium text-dark-teal-800">
+                        <span aria-hidden="true">📍</span>
+                        {drive.location || "Remote"}
+                      </span>
+                    </div>
                   </div>
 
                   {/* Action Buttons Block */}
@@ -259,14 +263,12 @@ const ExploreJobsTab = ({ availableDrives, myApplications, profile, loading, han
                 </div>
 
                 {/* Detailed Job Requirements Container */}
-                <div className="bg-gray-50 rounded-xl p-4 border border-gray-100 space-y-2">
-                  <h4 
-                    style={{ color: 'oklch(51.8% 0.253 323.949)' }} 
-                    className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5"
-                  >
-                    ⚙️ TECHNICAL SKILLS & JOB EXPECTATIONS
+                <div className="rounded-2xl border border-dark-teal-100 bg-dark-teal-50/60 p-4">
+                  <h4 className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.16em] text-dark-teal-700">
+                    <span aria-hidden="true">⚙️</span>
+                    Skills & role focus
                   </h4>
-                  <p className="text-sm font-medium text-gray-700 whitespace-pre-line leading-relaxed">
+                  <p className="mt-1.5 whitespace-pre-line text-sm font-medium leading-relaxed text-deep-space-blue-900">
                     {drive.description || "No specific technical requirements documented by the recruiter."}
                   </p>
                 </div>
@@ -274,12 +276,12 @@ const ExploreJobsTab = ({ availableDrives, myApplications, profile, loading, han
                 {/* 🏢 Corporate Profile Summary Dropdown */}
                 {isCompanyOpen && (
                   <div className="bg-slate-50 rounded-xl p-5 border border-gray-200/60 space-y-4 transition-all">
-                    <h4 className="text-xs font-bold text-black-500 uppercase tracking-wider flex items-center gap-1.5">
+                    <h4 className="text-xs font-bold text-thistle-700 uppercase tracking-wider flex items-center gap-1.5">
                       🏢 Company Profile Summary
                     </h4>
                     
                     <div className="space-y-3">
-                      <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm">
+                      <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-panel">
                         <span className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">
                           Company Website
                         </span>
@@ -297,7 +299,7 @@ const ExploreJobsTab = ({ availableDrives, myApplications, profile, loading, han
                         )}
                       </div>
 
-                      <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-sm">
+                      <div className="bg-white p-4 rounded-xl border border-gray-100 shadow-panel">
                         <span className="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">
                           Company Bio Description
                         </span>
@@ -309,16 +311,32 @@ const ExploreJobsTab = ({ availableDrives, myApplications, profile, loading, han
                   </div>
                 )}
 
-                {/* eligibility & criteria badges */}
-                <div className="flex flex-wrap gap-4 text-xs font-medium text-gray-400 border-t pt-3">
-                  <span className={`flex items-center gap-1 ${!isEligible ? "text-red-500 font-semibold" : ""}`}>
-                    📋 Minimum Criteria: {drive.eligibility_cgpa || drive.eligibility_criteria || "0"} CGPA 
-                    {!isEligible && ` (Your CGPA: ${profile?.cgpa || 0})`}
-                  </span>
-                  <span className={`${isExpired ? "text-red-500 font-semibold" : ""}`}>
-                    📅 Deadline For Apply: {drive.last_date ? new Date(drive.last_date).toLocaleDateString("en-IN") : "N/A"}
-                    {isExpired && " (Closed)"}
-                  </span>
+                <div className="grid grid-cols-1 gap-3 border-t border-thistle-100 pt-4 sm:grid-cols-3">
+                  <div className={`rounded-xl border p-3 ${isEligible ? "border-deep-space-blue-100 bg-deep-space-blue-50/60" : "border-thistle-300 bg-thistle-50"}`}>
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-deep-space-blue-600">
+                      Minimum CGPA
+                    </span>
+                    <span className={`mt-1 block text-sm font-bold ${isEligible ? "text-deep-space-blue-900" : "text-thistle-800"}`}>
+                      ≥ {drive.eligibility_cgpa || drive.eligibility_criteria || "0"} CGPA
+                      {!isEligible && ` · Your CGPA: ${profile?.cgpa || 0}`}
+                    </span>
+                  </div>
+                  <div className={`rounded-xl border p-3 ${isExpired ? "border-thistle-300 bg-thistle-50" : "border-thistle-200 bg-thistle-50/60"}`}>
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-thistle-700">
+                      Application deadline
+                    </span>
+                    <span className={`mt-1 block text-sm font-bold ${isExpired ? "text-thistle-800" : "text-thistle-900"}`}>
+                      {formatDate(drive.last_date)}{isExpired && " · Closed"}
+                    </span>
+                  </div>
+                  <div className="rounded-xl border border-dark-teal-100 bg-dark-teal-50/60 p-3">
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-dark-teal-700">
+                      Placement date
+                    </span>
+                    <span className="mt-1 block text-sm font-bold text-dark-teal-900">
+                      {formatDate(drive.drive_date)}
+                    </span>
+                  </div>
                 </div>
               </div>
             );

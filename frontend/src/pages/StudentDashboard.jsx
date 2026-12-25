@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import API from "../api"; // Axios instance
 import AcademicProfileTab from "../components/dashboard/AcademicProfileTab";
 import ExploreJobsTab from "../components/dashboard/ExploreJobsTab";
@@ -7,7 +7,7 @@ import UploadResumeTab from "../components/dashboard/UploadResumeTab";
 
 const StudentDashboard = () => {
   const [activeTab, setActiveTab] = useState("profile");
-  const [studentName, setStudentName] = useState("");
+  const [studentName] = useState(() => localStorage.getItem("name") || "");
   const [profile, setProfile] = useState(null);
   const [skills, setSkills] = useState([]);
   const [metrics, setMetrics] = useState({
@@ -31,105 +31,113 @@ const StudentDashboard = () => {
   const [message, setMessage] = useState({ text: "", isError: false });
   const [loading, setLoading] = useState(false);  // Used while applying.
 
-  useEffect(() => {
-    const cachedName = localStorage.getItem("name");
-    if (cachedName) setStudentName(cachedName);
-
-    fetchProfileData();
-    fetchDashboardMetrics();
-    fetchJobFeeds();
+  const fetchProfileData = useCallback(async () => {
+    const res = await API.get("/student/profile");
+    return res.data;
   }, []);
 
-  // Reset toast message when switching tabs
-  useEffect(() => {
-    setMessage({ text: "", isError: false });
-  }, [activeTab]);
-
-  // calculate unique slot metric based on Company name + Job Role (This avoids duplicate interview count.)
-  const calculateUniqueSlotsCount = (slots) => {
-    if (!slots || slots.length === 0) return 0;
-    const uniqueKeys = new Set();
-    slots.forEach((slot) => {
-      const compositeKey = `${slot.company_name}-${slot.job_role}`;
-      uniqueKeys.add(compositeKey);
-    });
-    return uniqueKeys.size;
-  };
-
-  const fetchProfileData = async () => {
-    try {
-      const res = await API.get("/student/profile");
-      setProfile(res.data.profile);
-      setSkills(res.data.skills);
-      if (res.data.profile) {
-        setAcademicForm({
-          branch: res.data.profile.branch || "",
-          cgpa: res.data.profile.cgpa || "",
-          graduation_year: res.data.profile.graduation_year || "",
-          phone: res.data.profile.phone || "",
-          address: res.data.profile.address || "",
-        });
-      }
-    } catch (err) {
-      console.error("Error fetching profile details", err);
-    }
-  };
-
-  const fetchDashboardMetrics = async () => {
-    try {
-      const res = await API.get("/student/metrics");
-      
-      const slotsRes = await API.get("/interviews/my-schedule");
-      setInterviewSlots(slotsRes.data);
-
-      // Apply filtering logic here to prevent rescheduled slots from counting double
-      const uniqueCount = calculateUniqueSlotsCount(slotsRes.data);
-
-      setMetrics({
-        appliedCompanies: res.data.appliedCompanies,
-        upcomingInterviews: uniqueCount,
+  const applyProfileData = useCallback((data) => {
+    setProfile(data.profile);
+    setSkills(data.skills);
+    if (data.profile) {
+      setAcademicForm({
+        branch: data.profile.branch || "",
+        cgpa: data.profile.cgpa || "",
+        graduation_year: data.profile.graduation_year || "",
+        phone: data.profile.phone || "",
+        address: data.profile.address || "",
       });
-    } catch (err) {
-      console.error("Error gathering dynamic metrics", err);
     }
-  };
+  }, []);
 
-const fetchJobFeeds = async () => {
-  try {
-    const drivesRes = await API.get("/drives");
-    setAvailableDrives(drivesRes.data);
+  const fetchDashboardMetrics = useCallback(async () => {
+    const [metricsRes, slotsRes] = await Promise.all([
+      API.get("/student/metrics"),
+      API.get("/interviews/my-schedule"),
+    ]);
+    return {
+      appliedCompanies: metricsRes.data.appliedCompanies,
+      upcomingInterviews: slotsRes.data.length,
+      interviewSlots: slotsRes.data,
+    };
+  }, []);
 
-    const appsRes = await API.get("/applications/my-applications");
-    // convert the applications array into an object.
+  const applyDashboardMetrics = useCallback((data) => {
+    setInterviewSlots(data.interviewSlots);
+    setMetrics({
+      appliedCompanies: data.appliedCompanies,
+      upcomingInterviews: data.upcomingInterviews,
+    });
+  }, []);
+
+  const fetchJobFeeds = useCallback(async () => {
+    const [drivesRes, appsRes] = await Promise.all([
+      API.get("/drives"),
+      API.get("/applications/my-applications"),
+    ]);
     const appsMap = {};
     appsRes.data.forEach((app) => {
-      // const id = app.drive_id || app.driveId || app.id;
-      const id = app.drive_id;
-      if (id) appsMap[id] = app;
+      if (app.drive_id) appsMap[app.drive_id] = app;
     });
+    return {
+      drives: drivesRes.data,
+      applications: appsMap,
+      appliedCount: appsRes.data.length,
+    };
+  }, []);
 
-    setMyApplications(appsMap);
-
-    // Update metric count directly based on returned applications length
+  const applyJobFeeds = useCallback((data) => {
+    setAvailableDrives(data.drives);
+    setMyApplications(data.applications);
     setMetrics((prev) => ({
       ...prev,
-      appliedCompanies: appsRes.data.length,
+      appliedCompanies: data.appliedCount,
     }));
-  } catch (err) {
-    console.error("Error setting up job feeds", err);
-  }
-};
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetchProfileData()
+      .then((data) => {
+        if (active) applyProfileData(data);
+      })
+      .catch((err) => console.error("Error fetching profile details", err));
+    fetchDashboardMetrics()
+      .then((data) => {
+        if (active) applyDashboardMetrics(data);
+      })
+      .catch((err) => console.error("Error gathering dynamic metrics", err));
+    fetchJobFeeds()
+      .then((data) => {
+        if (active) applyJobFeeds(data);
+      })
+      .catch((err) => console.error("Error setting up job feeds", err));
+    return () => {
+      active = false;
+    };
+  }, [
+    fetchProfileData,
+    applyProfileData,
+    fetchDashboardMetrics,
+    applyDashboardMetrics,
+    fetchJobFeeds,
+    applyJobFeeds,
+  ]);
 
   const fetchMyInterviewSchedule = async () => {
     try {
       const res = await API.get("/interviews/my-schedule");
       setInterviewSlots(res.data);
 
-      const uniqueCount = calculateUniqueSlotsCount(res.data);
-      setMetrics((prev) => ({ ...prev, upcomingInterviews: uniqueCount }));
+      setMetrics((prev) => ({ ...prev, upcomingInterviews: res.data.length }));
     } catch (err) {
       console.error("Error fetching student interview lineup:", err);
     }
+  };
+
+  const handleTabChange = (tab) => {
+    setActiveTab(tab);
+    setMessage({ text: "", isError: false });
   };
 
   const handleProfileUpdate = async (e) => {
@@ -137,27 +145,29 @@ const fetchJobFeeds = async () => {
     setMessage({ text: "", isError: false });
     try {
       await API.put("/student/profile", academicForm);
-      setMessage({
-        text: "Academic records saved successfully!",
-        isError: false,
-      });
-
-      setTimeout(() => {
-        setMessage((prev) =>
-          prev.text === "Academic records saved successfully!"
-            ? { text: "", isError: false }
-            : prev,
-        );
-      }, 4000);
-
-      fetchProfileData();
-      fetchJobFeeds();
-    } catch (err) {
+    } catch {
       setMessage({
         text: "Failed to update academic milestones.",
         isError: true,
       });
+      return;
     }
+
+    setMessage({ text: "Academic records saved successfully!", isError: false });
+    setTimeout(() => {
+      setMessage((prev) =>
+        prev.text === "Academic records saved successfully!"
+          ? { text: "", isError: false }
+          : prev,
+      );
+    }, 4000);
+
+    Promise.all([fetchProfileData(), fetchJobFeeds()])
+      .then(([profileData, jobFeedData]) => {
+        applyProfileData(profileData);
+        applyJobFeeds(jobFeedData);
+      })
+      .catch((err) => console.error("Profile refresh error", err));
   };
 
   const handleAddSkill = async (e) => {
@@ -166,7 +176,7 @@ const fetchJobFeeds = async () => {
     try {
       await API.post("/student/skills", { skill_name: newSkill });
       setNewSkill("");
-      fetchProfileData();
+      applyProfileData(await fetchProfileData());
     } catch (err) {
       console.error(err);
     }
@@ -222,15 +232,19 @@ const fetchJobFeeds = async () => {
       await API.post("/student/upload-resume", formData, {
         headers: { "Content-Type": "multipart/form-data" },
       });
-      setMessage({ text: "Resume Uploaded successfully!", isError: false });
-      setResumeFile(null);
-      fetchProfileData();
     } catch (err) {
       setMessage({
         text: err.response?.data?.message || "Upload rejected.",
         isError: true,
       });
+      return;
     }
+
+    setMessage({ text: "Resume Uploaded successfully!", isError: false });
+    setResumeFile(null);
+    fetchProfileData()
+      .then(applyProfileData)
+      .catch((err) => console.error("Profile refresh error", err));
   };
 
   const handleApply = async (driveId) => {
@@ -240,27 +254,36 @@ const fetchJobFeeds = async () => {
 
     try {
       await API.post(`/applications/apply/${driveId}`);
-      setMessage({ text: "Application submitted cleanly!", isError: false });
-
-      setTimeout(() => {
-        setMessage((prev) =>
-          prev.text === "Application submitted cleanly!"
-            ? { text: "", isError: false }
-            : prev,
-        );
-      }, 4000);
-
-      setMyApplications((prev) => ({
-        ...prev,
-        [driveId]: { status: "Applied" },
-      }));
-      await fetchDashboardMetrics();
-      await fetchJobFeeds();
     } catch (error) {
       setMessage({
         text: error.response?.data?.message || "Application submission failed.",
         isError: true,
       });
+      setLoading(false);
+      return;
+    }
+
+    setMessage({ text: "Application submitted cleanly!", isError: false });
+    setTimeout(() => {
+      setMessage((prev) =>
+        prev.text === "Application submitted cleanly!"
+          ? { text: "", isError: false }
+          : prev,
+      );
+    }, 4000);
+    setMyApplications((prev) => ({
+      ...prev,
+      [driveId]: { status: "Applied" },
+    }));
+    try {
+      const [dashboardData, jobFeedData] = await Promise.all([
+        fetchDashboardMetrics(),
+        fetchJobFeeds(),
+      ]);
+      applyDashboardMetrics(dashboardData);
+      applyJobFeeds(jobFeedData);
+    } catch (error) {
+      console.error("Dashboard refresh after application failed", error);
     } finally {
       setLoading(false);
     }
@@ -272,101 +295,159 @@ const fetchJobFeeds = async () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
-      {/* Top Navigation Strip */}
-      <header className="bg-white shadow-sm px-6 py-4 flex justify-between items-center">
-        <h1 className="text-2xl font-bold text-indigo-600">
-          PlacementHub{" "}
-          <span className="text-sm font-normal text-gray-500">
-            | Student Portal
-          </span>
-        </h1>
-        <div className="flex items-center gap-4">
-          <span className="text-gray-700 font-medium">
-            Welcome, {studentName || "Student"}
-          </span>
-          <button
-            onClick={handleLogout}
-            className="bg-red-50 hover:bg-red-100 text-red-600 px-4 py-1.5 rounded-md text-sm font-semibold transition"
-          >
-            Logout
-          </button>
+    <div className="min-h-screen bg-white flex flex-col">
+      <header className="sticky top-0 z-30 border-b border-white/80 bg-white/75 shadow-panel backdrop-blur-xl">
+        <div className="mx-auto flex w-full max-w-screen-2xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
+          <div className="flex items-center gap-3">
+            <div className="grid h-11 w-11 place-items-center rounded-2xl bg-linear-to-br from-deep-space-blue-600 to-dark-teal-600 text-lg font-black text-white shadow-lg shadow-deep-space-blue-600/20">
+              P
+            </div>
+            <div>
+              <h1 className="text-lg font-black tracking-tight text-thistle-950">
+                PlacementHub
+              </h1>
+              <p className="hidden text-[10px] font-bold uppercase tracking-[0.18em] text-lilac-ash-500 sm:block">
+                Student workspace
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <div className="hidden items-center gap-3 sm:flex">
+              <span className="grid h-10 w-10 place-items-center rounded-full bg-deep-space-blue-100 text-sm font-black text-deep-space-blue-800">
+                {studentName.trim().charAt(0).toUpperCase() || "S"}
+              </span>
+              <div>
+                <p className="text-[10px] font-bold uppercase tracking-wider text-lilac-ash-500">
+                  Signed in as
+                </p>
+                <span className="text-sm font-semibold text-thistle-800">
+                  {studentName || "Student"}
+                </span>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="rounded-xl border border-thistle-200 bg-thistle-50 px-4 py-2 text-sm font-bold text-thistle-800 transition hover:bg-thistle-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-thistle-600"
+            >
+              Log out
+            </button>
+          </div>
         </div>
       </header>
 
-      {/* Main Container */}
-      <main className="max-w-7xl w-full mx-auto p-6 grid grid-cols-1 md:grid-cols-4 gap-6 flex-grid">  
-        {/* Sidebar */}
-        <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-100 flex flex-col gap-2 h-fit">
+      <main className="mx-auto grid w-full max-w-screen-2xl grow grid-cols-1 gap-6 px-4 py-5 sm:px-6 sm:py-8 md:grid-cols-[220px_minmax(0,1fr)] lg:px-8 xl:grid-cols-[250px_minmax(0,1fr)]">
+        <aside className="h-fit rounded-3xl border border-white/80 bg-white/75 p-3 shadow-panel backdrop-blur-xl md:sticky md:top-24">
+          <p className="px-3 pb-2 pt-2 text-[10px] font-bold uppercase tracking-[0.18em] text-lilac-ash-500">
+            Workspace
+          </p>
+          <nav aria-label="Student dashboard" className="flex gap-1.5 overflow-x-auto md:flex-col">
           <button
-            onClick={() => setActiveTab("profile")}
-            className={`text-left px-4 py-2.5 rounded-lg font-medium transition ${activeTab === "profile" ? "bg-indigo-600 font-semibold text-white" : "text-gray-600 hover:bg-gray-50"}`}
+            type="button"
+            aria-pressed={activeTab === "profile"}
+            onClick={() => handleTabChange("profile")}
+            className={`flex shrink-0 items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold transition md:w-full ${activeTab === "profile" ? "bg-linear-to-r from-deep-space-blue-600 to-dark-teal-600 text-white shadow-md shadow-deep-space-blue-600/20" : "text-thistle-700 hover:bg-dark-teal-50 hover:text-deep-space-blue-800"}`}
           >
-            Academic Profile
+            <span aria-hidden="true" className={`grid h-8 w-8 place-items-center rounded-lg text-base ${activeTab === "profile" ? "bg-white/15" : "bg-white"}`}>👤</span>
+            <span className="whitespace-nowrap">Academic Profile</span>
           </button>
           <button
-            onClick={() => setActiveTab("jobs")}
-            className={`text-left px-4 py-2.5 rounded-lg font-medium transition ${activeTab === "jobs" ? "bg-indigo-600 text-white" : "text-gray-600 hover:bg-gray-50"}`}
+            type="button"
+            aria-pressed={activeTab === "jobs"}
+            onClick={() => handleTabChange("jobs")}
+            className={`flex shrink-0 items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold transition md:w-full ${activeTab === "jobs" ? "bg-linear-to-r from-deep-space-blue-600 to-dark-teal-600 text-white shadow-md shadow-deep-space-blue-600/20" : "text-thistle-700 hover:bg-dark-teal-50 hover:text-deep-space-blue-800"}`}
           >
-            Explore Jobs
+            <span aria-hidden="true" className={`grid h-8 w-8 place-items-center rounded-lg text-base ${activeTab === "jobs" ? "bg-white/15" : "bg-white"}`}>⌕</span>
+            <span className="whitespace-nowrap">Explore Jobs</span>
           </button>
           <button
+            type="button"
+            aria-pressed={activeTab === "interviews-timeline"}
             onClick={() => {
-              setActiveTab("interviews-timeline");
+              handleTabChange("interviews-timeline");
               fetchMyInterviewSchedule();
             }}
-            className={`text-left px-4 py-2.5 rounded-lg font-medium transition ${activeTab === "interviews-timeline" ? "bg-indigo-600 text-white" : "text-gray-600 hover:bg-gray-50"}`}
+            className={`flex shrink-0 items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold transition md:w-full ${activeTab === "interviews-timeline" ? "bg-linear-to-r from-deep-space-blue-600 to-dark-teal-600 text-white shadow-md shadow-deep-space-blue-600/20" : "text-thistle-700 hover:bg-dark-teal-50 hover:text-deep-space-blue-800"}`}
           >
-            Interview Slots
+            <span aria-hidden="true" className={`grid h-8 w-8 place-items-center rounded-lg text-base ${activeTab === "interviews-timeline" ? "bg-white/15" : "bg-white"}`}>◷</span>
+            <span className="whitespace-nowrap">Interview Slots</span>
           </button>
           <button
-            onClick={() => setActiveTab("resume")}
-            className={`text-left px-4 py-2.5 rounded-lg font-medium transition ${activeTab === "resume" ? "bg-indigo-600 text-white" : "text-gray-600 hover:bg-gray-50"}`}
+            type="button"
+            aria-pressed={activeTab === "resume"}
+            onClick={() => handleTabChange("resume")}
+            className={`flex shrink-0 items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-semibold transition md:w-full ${activeTab === "resume" ? "bg-linear-to-r from-deep-space-blue-600 to-dark-teal-600 text-white shadow-md shadow-deep-space-blue-600/20" : "text-thistle-700 hover:bg-dark-teal-50 hover:text-deep-space-blue-800"}`}
           >
-            Upload Resume
+            <span aria-hidden="true" className={`grid h-8 w-8 place-items-center rounded-lg text-base ${activeTab === "resume" ? "bg-white/15" : "bg-white"}`}>↥</span>
+            <span className="whitespace-nowrap">Upload Resume</span>
           </button>
-        </div>
+          </nav>
+        </aside>
 
-        {/* Dashboard Core Content Column */}
-        <div className="md:col-span-3 space-y-6">
+        <div className="min-w-0 space-y-6">
+          <section className="relative isolate overflow-hidden rounded-3xl bg-linear-to-r from-deep-space-blue-700 via-deep-space-blue-600 to-dark-teal-600 p-6 text-white shadow-panel sm:p-8">
+            <div aria-hidden="true" className="absolute -right-10 -top-28 h-72 w-72 rounded-full border-[36px] border-white/10"></div>
+            <div aria-hidden="true" className="absolute -bottom-24 right-1/4 h-48 w-48 rounded-full bg-thistle-300/15 blur-2xl"></div>
+            <div className="relative flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
+              <div className="max-w-2xl">
+                <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.2em] text-dark-teal-100">
+                  Student dashboard
+                </p>
+                <h2 className="text-2xl font-black tracking-tight sm:text-3xl">
+                  Welcome back, {studentName.trim().split(/\s+/)[0] || "Student"}!
+                </h2>
+                <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/80 sm:text-base">
+                  Keep your profile up to date, explore new opportunities, and stay ready for your next interview.
+                </p>
+              </div>
+              <div className="hidden min-w-44 rounded-2xl border border-white/20 bg-white/10 p-4 backdrop-blur sm:block">
+                <p className="text-xs font-semibold text-white/70">Your next step</p>
+                <p className="mt-1 text-sm font-bold">Explore opportunities</p>
+              </div>
+            </div>
+          </section>
+
           {/* Analytics Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div
-              onClick={() => setActiveTab("jobs")}
-              className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex items-center justify-between cursor-pointer hover:border-indigo-200 transition"
+            <button
+              type="button"
+              aria-label={`View jobs: ${metrics.appliedCompanies} applied drives`}
+              onClick={() => handleTabChange("jobs")}
+              className="group flex w-full items-center justify-between rounded-2xl border border-white/80 bg-white/85 p-5 text-left shadow-panel transition duration-200 hover:-translate-y-0.5 hover:border-deep-space-blue-200 sm:p-6"
             >
               <div>
-                <p className="text-sm font-medium text-gray-400 uppercase tracking-wider">
+                <p className="text-xs font-bold uppercase tracking-wider text-lilac-ash-500">
                   Applied Drives
                 </p>
-                <h3 className="text-3xl font-bold text-gray-800 mt-1">
+                <h3 className="mt-1 text-3xl font-black text-thistle-950">
                   {metrics.appliedCompanies}
                 </h3>
               </div>
-              <div className="bg-indigo-50 text-indigo-600 p-3 rounded-lg text-xl font-bold">
+              <div className="rounded-2xl bg-white p-3 text-xl font-bold text-deep-space-blue-700 transition group-hover:bg-deep-space-blue-100">
                 💼
               </div>
-            </div>
-
-            <div
+            </button>
+            <button
+              type="button"
+              aria-label={`View interviews: ${metrics.upcomingInterviews} scheduled slots`}
               onClick={() => {
-                setActiveTab("interviews-timeline");
+                handleTabChange("interviews-timeline");
                 fetchMyInterviewSchedule();
               }}
-              className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 flex items-center justify-between cursor-pointer hover:border-indigo-200 transition"
+              className="group flex w-full items-center justify-between rounded-2xl border border-white/80 bg-white/85 p-5 text-left shadow-panel transition duration-200 hover:-translate-y-0.5 hover:border-dark-teal-200 sm:p-6"
             >
               <div>
-                <p className="text-sm font-medium text-gray-400 uppercase tracking-wider">
+                <p className="text-xs font-bold uppercase tracking-wider text-lilac-ash-500">
                   Scheduled Slots
                 </p>
-                <h3 className="text-3xl font-bold text-gray-800 mt-1">
+                <h3 className="mt-1 text-3xl font-black text-thistle-950">
                   {metrics.upcomingInterviews}
                 </h3>
               </div>
-              <div className="bg-emerald-50 text-emerald-600 p-3 rounded-lg text-xl font-bold">
+              <div className="rounded-2xl bg-dark-teal-50 p-3 text-xl font-bold text-dark-teal-700 transition group-hover:bg-dark-teal-100">
                 📅
               </div>
-            </div>
+            </button>
           </div>
 
           {/* Toast Notification Feed */}
@@ -381,7 +462,6 @@ const fetchJobFeeds = async () => {
           {/* Dynamic Render Tabs */}
           {activeTab === "profile" && (
             <AcademicProfileTab
-              profile={profile}
               skills={skills}
               academicForm={academicForm}
               setAcademicForm={setAcademicForm}

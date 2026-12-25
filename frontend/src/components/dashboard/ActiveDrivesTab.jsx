@@ -1,4 +1,5 @@
 import React from "react";
+import { formatDate } from "../../utils/date";
 
 const ActiveDrivesTab = ({
   myDrives,
@@ -13,7 +14,7 @@ const ActiveDrivesTab = ({
     <div className="space-y-4">
       <h2 className="text-xl font-bold text-gray-800">Your Active Hiring</h2>
       {myDrives.length === 0 ? (
-        <div className="bg-white p-8 text-center rounded-xl border border-gray-100 text-gray-400">
+        <div className="bg-white p-8 text-center rounded-xl border border-gray-100 text-gray-400 shadow-panel">
           No live placement windows open yet. Click "Post New Job Drive" to
           configure one.
         </div>
@@ -22,44 +23,83 @@ const ActiveDrivesTab = ({
           {myDrives.map((drive) => (
             <div
               key={drive.id}
-              className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden"
+              className="bg-white rounded-xl shadow-panel border border-gray-100 overflow-hidden"
             >
-              <div
+              <button
+                type="button"
                 onClick={() => onFetchApplicants(drive.id)}
-                className="p-6 flex justify-between items-start hover:bg-gray-50/50 transition cursor-pointer"
+                aria-expanded={expandedDriveId === drive.id}
+                className="grid w-full gap-5 p-5 text-left transition hover:bg-deep-space-blue-50/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-deep-space-blue-400 sm:p-6"
               >
-                <div className="space-y-1">
-                  <h3 className="text-lg font-bold text-gray-900">
-                    {drive.job_role}
-                  </h3>
-                  <p className="text-sm text-indigo-600 font-semibold">
-                    Package: {drive.package} LPA
-                  </p>
-                  <p className="text-sm text-gray-500">
-                    {drive.job_description}
-                  </p>
-                  <div className="flex gap-4 pt-2 text-xs text-gray-400">
-                    <span>
-                      Criteria: ≥{" "}
-                      {drive.eligibility_cgpa ||
-                        drive.eligibility_criteria ||
-                        "0"}{" "}
-                      CGPA
+                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-start">
+                  <div className="min-w-0">
+                    <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-dark-teal-700">
+                      Placement opportunity
                     </span>
-                    <span>
-                      Deadline:{" "}
-                      {drive.last_date
-                        ? new Date(drive.last_date).toLocaleDateString("en-IN")
-                        : "N/A"}
+                    <h3 className="mt-1 text-xl font-bold text-deep-space-blue-900 sm:text-2xl">
+                      {drive.job_role}
+                    </h3>
+                    <p className="mt-2 inline-flex items-center gap-2 rounded-full border border-dark-teal-100 bg-dark-teal-50 px-3 py-1.5 text-sm font-medium text-dark-teal-800">
+                      <span aria-hidden="true">📍</span>
+                      {drive.location || "Remote"}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+                    <span className="rounded-2xl bg-linear-to-r from-deep-space-blue-700 to-dark-teal-600 px-4 py-2 text-white shadow-panel">
+                      <span className="block text-[10px] font-semibold uppercase tracking-wider text-white/75">
+                        Annual package
+                      </span>
+                      <span className="text-base font-bold">{drive.package} LPA</span>
+                    </span>
+                    <span className="inline-flex items-center gap-2 rounded-xl border border-deep-space-blue-100 bg-deep-space-blue-50 px-3 py-2 text-xs font-bold text-deep-space-blue-800">
+                      {expandedDriveId === drive.id
+                        ? "Hide candidates"
+                        : "Review candidates"}
+                      <span aria-hidden="true">
+                        {expandedDriveId === drive.id ? "↑" : "↓"}
+                      </span>
                     </span>
                   </div>
                 </div>
-                <button className="bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs px-3 py-1.5 font-bold rounded-lg transition">
-                  {expandedDriveId === drive.id
-                    ? "Hide Candidates ▴"
-                    : "Review Candidates ▾"}
-                </button>
-              </div>
+
+                {(drive.description || drive.job_description) && (
+                  <div className="rounded-2xl border border-dark-teal-100 bg-dark-teal-50/60 px-4 py-3">
+                    <span className="block text-[10px] font-bold uppercase tracking-[0.16em] text-dark-teal-700">
+                      Skills & role focus
+                    </span>
+                    <p className="mt-1 whitespace-pre-line text-sm font-medium leading-relaxed text-deep-space-blue-900">
+                      {drive.description || drive.job_description}
+                    </p>
+                  </div>
+                )}
+
+                <div className="grid grid-cols-1 gap-3 text-left sm:grid-cols-3">
+                  <div className="rounded-xl border border-deep-space-blue-100 bg-deep-space-blue-50/60 p-3">
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-deep-space-blue-600">
+                      Minimum CGPA
+                    </span>
+                    <span className="mt-1 block text-sm font-bold text-deep-space-blue-900">
+                      ≥ {drive.eligibility_cgpa || drive.eligibility_criteria || "0"}
+                    </span>
+                  </div>
+                  <div className="rounded-xl border border-thistle-200 bg-thistle-50/60 p-3">
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-thistle-700">
+                      Application deadline
+                    </span>
+                    <span className="mt-1 block text-sm font-bold text-thistle-900">
+                      {formatDate(drive.last_date)}
+                    </span>
+                  </div>
+                  <div className="rounded-xl border border-dark-teal-100 bg-dark-teal-50/60 p-3">
+                    <span className="block text-[10px] font-bold uppercase tracking-wider text-dark-teal-700">
+                      Placement date
+                    </span>
+                    <span className="mt-1 block text-sm font-bold text-dark-teal-900">
+                      {formatDate(drive.drive_date)}
+                    </span>
+                  </div>
+                </div>
+              </button>
 
               {expandedDriveId === drive.id && (
                 <div className="border-t border-gray-100 bg-gray-50/50 p-6 space-y-3">
@@ -71,7 +111,7 @@ const ActiveDrivesTab = ({
                       No Applied Candidates
                     </p>
                   ) : (
-                    <div className="overflow-x-auto border rounded-xl bg-white shadow-sm">
+                    <div className="overflow-x-auto border rounded-xl bg-white shadow-panel">
                       <table className="w-full text-left border-collapse text-sm">
                         <thead>
                           <tr className="bg-gray-50 text-gray-600 font-semibold border-b text-xs">
@@ -238,9 +278,7 @@ const ActiveDrivesTab = ({
                                             Date:
                                           </strong>{" "}
                                           {rawDate && rawDate !== "Pending"
-                                            ? new Date(
-                                                rawDate,
-                                              ).toLocaleDateString("en-IN")
+                                            ? formatDate(rawDate)
                                             : "Pending"}
                                         </span>
                                         <span>

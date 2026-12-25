@@ -7,7 +7,7 @@ const CompanyDetailsModal = ({ company, onClose }) => {
 
   return (
     <div className="fixed inset-0 bg-slate-900/40 backdrop-blur-sm flex justify-end z-50 animate-in fade-in duration-200">
-      <div className="bg-white h-full w-full max-w-md p-6 shadow-2xl border-l border-slate-100 flex flex-col justify-between animate-in slide-in-from-right duration-300">
+      <div className="bg-white h-full w-full max-w-md p-6 shadow-panel border-l border-slate-100 flex flex-col justify-between animate-in slide-in-from-right duration-300">
         <div className="space-y-6 overflow-y-auto pr-2">
           
           {/* Header */}
@@ -29,7 +29,7 @@ const CompanyDetailsModal = ({ company, onClose }) => {
           {/* Body Content */}
           <div className="space-y-5">
             <div>
-              <h4 className="text-xs font-bold text-black-400 tracking-wider uppercase mb-2">
+              <h4 className="text-xs font-bold text-thistle-700 tracking-wider uppercase mb-2">
                 🏢 Company Overview
               </h4>
               <div className="bg-slate-50 border border-slate-100 p-4 rounded-xl">
@@ -40,7 +40,7 @@ const CompanyDetailsModal = ({ company, onClose }) => {
             </div>
 
             <div>
-              <h4 className="text-xs font-bold text-black-400 tracking-wider uppercase mb-2">
+              <h4 className="text-xs font-bold text-thistle-700 tracking-wider uppercase mb-2">
                 🌐 Digital & Contact Channels
               </h4>
               <div className="border border-slate-100 rounded-xl divide-y divide-slate-100 overflow-hidden">

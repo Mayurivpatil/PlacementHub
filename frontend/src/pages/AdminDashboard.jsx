@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import CompanyDetailsModal from '../components/dashboard/CompanyDetailsModal';
 import OverviewTab from '../components/dashboard/OverviewTab';
 import ReportsTab from '../components/dashboard/ReportsTab';
@@ -18,19 +18,11 @@ const AdminDashboard = () => {
   const [reportType, setReportType] = useState('student-placement');    // Stores selected report (company-wise or student-wise or branch-wise).
   const [reportData, setReportData] = useState([]);          // Stores generated report.
 
-  useEffect(() => {
-    fetchPendingCompanies();
-  }, []);
-
-
-  const fetchPendingCompanies = async () => {
-    setLoading(true);
-    try {
+  const fetchPendingCompanies = useCallback(async () => {
       // Retrieve the JWT token from local storage for authentication
       const token = localStorage.getItem('token');    
       if (!token) {
-        setMessage("No login token found. Please log in again.");
-        return;
+        throw new Error("No login token found. Please log in again.");
       }
 
       const response = await fetch('http://localhost:5000/api/admin/pending-companies', {
@@ -43,14 +35,37 @@ const AdminDashboard = () => {
       });
 
       const data = await response.json();
-      if (response.ok) {
-        setPendingCompanies(data);
-      } else {
-        setMessage(data.message || 'Failed to load companies.');
+      if (!response.ok) {
+        throw new Error(data.message || 'Failed to load companies.');
       }
+      return data;
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetchPendingCompanies()
+      .then((companies) => {
+        if (active) setPendingCompanies(companies);
+      })
+      .catch((error) => {
+        console.error('Error fetching data:', error);
+        if (active) setMessage(error.message || 'Server error connecting to backend.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [fetchPendingCompanies]);
+
+  const loadPendingCompanies = async () => {
+    setLoading(true);
+    try {
+      setPendingCompanies(await fetchPendingCompanies());
     } catch (error) {
       console.error('Error fetching data:', error);
-      setMessage('Server error connecting to backend.');
+      setMessage(error.message || 'Server error connecting to backend.');
     } finally {
       setLoading(false);
     }
@@ -115,7 +130,7 @@ const AdminDashboard = () => {
   const handleTabChange = (tabName) => {
     setActiveTab(tabName);
     setMessage('');
-    if (tabName === 'verification') fetchPendingCompanies();
+    if (tabName === 'verification') loadPendingCompanies();
     if (tabName === 'overview') fetchGlobalMetrics();
     if (tabName === 'reports') fetchCustomReport(reportType);
   };
@@ -201,83 +216,95 @@ const AdminDashboard = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50/50 p-6 sm:p-10 font-sans">
+    <div className="min-h-screen bg-white px-4 py-5 font-sans sm:px-6 sm:py-8 lg:px-8">
       
       {/* Header Context Section */}
-      <div className="max-w-7xl mx-auto mb-6 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 pb-4 border-b border-slate-200">
+      <header className="mx-auto mb-6 flex w-full max-w-screen-2xl flex-col items-start justify-between gap-4 rounded-3xl border border-white/80 bg-white/80 p-5 shadow-panel backdrop-blur-xl sm:flex-row sm:items-center sm:p-6">
         <div className="space-y-2">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 bg-indigo-600 rounded-lg text-white shadow-sm">
+            <div className="grid h-11 w-11 place-items-center rounded-2xl bg-linear-to-br from-deep-space-blue-600 to-dark-teal-600 text-white shadow-lg shadow-deep-space-blue-600/20">
               <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2.5" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
               </svg>
             </div>
-            <h2 className="text-2xl font-black tracking-tight text-slate-900">Admin Control Center</h2>
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-deep-space-blue-700">
+                PlacementHub
+              </p>
+              <h2 className="text-xl font-black tracking-tight text-thistle-950 sm:text-2xl">Admin Control Center</h2>
+            </div>
           </div>
-          <p className="text-sm text-slate-500 font-medium">
+          <p className="text-sm font-medium text-lilac-ash-600">
             Manage and verify platform registration requests
           </p>
         </div>
 
         <button
+          type="button"
           onClick={handleLogout}
-          className="inline-flex items-center gap-2 bg-white hover:bg-slate-50 active:bg-slate-100 text-slate-700 hover:text-red-600 text-xs font-bold px-4 py-2.5 rounded-xl shadow-sm border border-slate-200 transition-all cursor-pointer group"
+          className="group inline-flex items-center gap-2 rounded-xl border border-thistle-200 bg-thistle-50 px-4 py-2.5 text-xs font-bold text-thistle-800 shadow-sm transition-all hover:bg-thistle-100"
         >
-          <svg className="w-4 h-4 text-slate-400 group-hover:text-red-500 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg className="h-4 w-4 text-thistle-700 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1" />
           </svg>
           Log Out
         </button>
-      </div>
+      </header>
 
       {/* VIEW CONTROLLER TAB SEGMENTATION BAR */}
-      <div className="max-w-7xl mx-auto mb-6">
-        <div className="flex border-b border-slate-200 gap-1 sm:gap-2 overflow-x-auto scrollbar-none">
+      <div className="mx-auto mb-6 w-full max-w-screen-2xl">
+        <nav aria-label="Admin dashboard" className="flex gap-1 overflow-x-auto rounded-2xl border border-white/80 bg-white/75 p-2 shadow-panel backdrop-blur sm:gap-2">
           <button
+            type="button"
+            aria-pressed={activeTab === 'verification'}
             onClick={() => handleTabChange('verification')}
-            className={`pb-3 px-4 font-bold text-xs sm:text-sm whitespace-nowrap border-b-2 transition-all ${
+            className={`rounded-xl px-4 py-3 font-bold text-xs sm:text-sm whitespace-nowrap transition-all ${
               activeTab === 'verification' 
-                ? 'border-indigo-600 text-indigo-600' 
-                : 'border-transparent text-slate-500 hover:text-slate-800'
+                ? 'bg-linear-to-r from-deep-space-blue-600 to-dark-teal-600 text-white shadow-md shadow-deep-space-blue-600/20'
+                : 'text-thistle-600 hover:bg-dark-teal-50 hover:text-deep-space-blue-800'
             }`}
           >
             🏢 Pending Verifications ({pendingCompanies.length})
           </button>
           <button
+            type="button"
+            aria-pressed={activeTab === 'overview'}
             onClick={() => handleTabChange('overview')}
-            className={`pb-3 px-4 font-bold text-xs sm:text-sm whitespace-nowrap border-b-2 transition-all ${
+            className={`rounded-xl px-4 py-3 font-bold text-xs sm:text-sm whitespace-nowrap transition-all ${
               activeTab === 'overview' 
-                ? 'border-indigo-600 text-indigo-600' 
-                : 'border-transparent text-slate-500 hover:text-slate-800'
+                ? 'bg-linear-to-r from-deep-space-blue-600 to-dark-teal-600 text-white shadow-md shadow-deep-space-blue-600/20'
+                : 'text-thistle-600 hover:bg-dark-teal-50 hover:text-deep-space-blue-800'
             }`}
           >
             📈 Platform Metrics Overview
           </button>
           <button
+            type="button"
+            aria-pressed={activeTab === 'reports'}
             onClick={() => handleTabChange('reports')}
-            className={`pb-3 px-4 font-bold text-xs sm:text-sm whitespace-nowrap border-b-2 transition-all ${
+            className={`rounded-xl px-4 py-3 font-bold text-xs sm:text-sm whitespace-nowrap transition-all ${
               activeTab === 'reports' 
-                ? 'border-indigo-600 text-indigo-600' 
-                : 'border-transparent text-slate-500 hover:text-slate-800'
+                ? 'bg-linear-to-r from-deep-space-blue-600 to-dark-teal-600 text-white shadow-md shadow-deep-space-blue-600/20'
+                : 'text-thistle-600 hover:bg-dark-teal-50 hover:text-deep-space-blue-800'
             }`}
           >
             📊 Placement Reports
           </button>
-        </div>
+        </nav>
       </div>
 
       {/* MAIN LAYOUT WRAPPER */}
-      <div className="max-w-7xl mx-auto space-y-6">
+      <main className="mx-auto w-full max-w-screen-2xl space-y-6">
         {message && (
-          <div className="p-4 bg-red-50 text-red-700 border border-red-200 rounded-xl text-sm font-medium shadow-sm flex items-center gap-2">
+          <div role="status" className="flex items-center gap-2 rounded-2xl border border-thistle-200 bg-thistle-50 p-4 text-sm font-medium text-thistle-900 shadow-sm">
             <span>⚠️</span> {message}
           </div>
         )}
 
         {loading ? (
           <div className="flex flex-col items-center justify-center py-20 space-y-3">
-            <div className="w-8 h-8 border-4 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
-            <p className="text-sm text-slate-500 font-medium animate-pulse">
+            <div className="h-10 w-10 animate-spin rounded-full border-4 border-deep-space-blue-200 border-t-deep-space-blue-700"></div>
+            <p className="text-sm font-medium text-lilac-ash-600 animate-pulse">
               Syncing secure endpoints data records...
             </p>
           </div>
@@ -307,7 +334,7 @@ const AdminDashboard = () => {
             )}
           </>
         )}
-      </div>
+      </main>
 
       <CompanyDetailsModal
         company={viewingCompanyDetails}

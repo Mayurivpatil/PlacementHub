@@ -204,7 +204,13 @@ exports.getStudentDashboardMetrics = async (req, res) => {
             [interviewCount]
         ] = await Promise.all([
             db.query('SELECT COUNT(*) AS total FROM applications WHERE student_id = ?', [studentId]),
-            db.query("SELECT COUNT(*) AS total FROM applications WHERE student_id = ? AND status = 'Shortlisted'", [studentId])
+            db.query(
+                `SELECT COUNT(*) AS total
+                 FROM interviews i
+                 JOIN applications a ON a.id = i.application_id
+                 WHERE a.student_id = ? AND i.interview_date >= CURDATE()`,
+                [studentId]
+            )
         ]);
 
         res.status(200).json({
